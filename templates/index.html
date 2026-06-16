@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Hub</title>
+    <meta name="description" content="A modern dashboard tracking Google Cloud BigQuery release notes and updates. Select, summarize, and tweet updates directly.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Background decorative glows -->
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-area">
+                    <div class="bq-logo">
+                        <i class="fa-solid fa-database"></i>
+                        <span class="logo-accent"></span>
+                    </div>
+                    <div>
+                        <h1>BigQuery <span class="gradient-text">Release Notes</span></h1>
+                        <p class="subtitle">Stay updated with the latest Google Cloud BigQuery features and changes</p>
+                    </div>
+                </div>
+                <div class="actions-area">
+                    <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                        <i id="refresh-icon" class="fa-solid fa-arrows-rotate"></i>
+                        <span>Refresh Notes</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Stats Bar -->
+        <section class="stats-container">
+            <div class="stat-card" id="stat-total">
+                <div class="stat-icon"><i class="fa-solid fa-list-check"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value" id="count-total">-</span>
+                    <span class="stat-label">Total Updates</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-ga">
+                <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value" id="count-ga">-</span>
+                    <span class="stat-label">General Availability</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-preview">
+                <div class="stat-icon"><i class="fa-solid fa-compass"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value" id="count-preview">-</span>
+                    <span class="stat-label">Preview Features</span>
+                </div>
+            </div>
+            <div class="stat-card" id="stat-other">
+                <div class="stat-icon"><i class="fa-solid fa-wrench"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value" id="count-other">-</span>
+                    <span class="stat-label">Other Changes</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Workspace -->
+        <main class="main-layout">
+            <!-- Sidebar / Filters -->
+            <aside class="sidebar">
+                <div class="filter-group">
+                    <h3><i class="fa-solid fa-magnifying-glass"></i> Search</h3>
+                    <div class="search-wrapper">
+                        <input type="text" id="search-input" placeholder="Search updates...">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <h3><i class="fa-solid fa-tags"></i> Filter by Tag</h3>
+                    <div class="tags-container" id="tags-filter">
+                        <button class="tag-btn active" data-tag="all">All Updates</button>
+                        <button class="tag-btn" data-tag="GA"><i class="fa-solid fa-circle-check"></i> GA</button>
+                        <button class="tag-btn" data-tag="Preview"><i class="fa-solid fa-compass"></i> Preview</button>
+                        <button class="tag-btn" data-tag="SQL"><i class="fa-solid fa-code"></i> SQL & Query</button>
+                        <button class="tag-btn" data-tag="Security"><i class="fa-solid fa-shield-halved"></i> Security</button>
+                        <button class="tag-btn" data-tag="Performance"><i class="fa-solid fa-bolt"></i> Performance</button>
+                        <button class="tag-btn" data-tag="Storage"><i class="fa-solid fa-box-archive"></i> Storage</button>
+                        <button class="tag-btn" data-tag="Pricing"><i class="fa-solid fa-dollar-sign"></i> Pricing</button>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <h3><i class="fa-solid fa-sort"></i> Sort Order</h3>
+                    <select id="sort-select" class="custom-select">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                    </select>
+                </div>
+
+                <div class="tip-box">
+                    <h4><i class="fa-regular fa-lightbulb"></i> Tip: Select & Tweet</h4>
+                    <p>Highlight any text within a release note card to instantly tweet that specific selection! A floating tweet button will appear.</p>
+                </div>
+            </aside>
+
+            <!-- Release Notes List -->
+            <section class="content-area">
+                <div class="active-filters-info" id="active-filters-info" style="display: none;">
+                    <span>Showing filtered updates</span>
+                    <button id="clear-filters-btn" class="btn-text">Clear filters</button>
+                </div>
+
+                <div id="releases-container" class="releases-list">
+                    <!-- Skeleton loaders (Initial State) -->
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Floating Selection Tweet Button -->
+    <button id="floating-tweet-btn" class="floating-tweet-btn" style="display: none;">
+        <i class="fa-brands fa-x-twitter"></i> Tweet Selection
+    </button>
+
+    <!-- Tweet Composer Modal -->
+    <div id="tweet-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2><i class="fa-brands fa-x-twitter"></i> Compose Tweet</h2>
+                <button class="close-btn" id="close-modal-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-tip">Edit your tweet before publishing to X/Twitter:</p>
+                <div class="tweet-textarea-wrapper">
+                    <textarea id="tweet-textarea" rows="6" maxlength="280"></textarea>
+                    <div class="char-counter">
+                        <span id="char-count">0</span>/280
+                    </div>
+                </div>
+                
+                <!-- Preview container if applicable -->
+                <div class="tweet-preview-card">
+                    <div class="preview-avatar">
+                        <i class="fa-solid fa-user-astronaut"></i>
+                    </div>
+                    <div class="preview-content">
+                        <div class="preview-user">
+                            <span class="preview-name">You</span>
+                            <span class="preview-handle">@username</span>
+                        </div>
+                        <div class="preview-text" id="tweet-preview-text">
+                            Preview will appear here...
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancel-tweet-btn">Cancel</button>
+                <button class="btn btn-tweet" id="publish-tweet-btn">
+                    <i class="fa-brands fa-x-twitter"></i> Post to X
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+        <i class="fa-solid fa-circle-info toast-icon"></i>
+        <span id="toast-message">Message goes here</span>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
